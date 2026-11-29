@@ -18,6 +18,7 @@ void __start(void)
       *dest++ = 0;
     }
 
+  silk_note("1 start");
   nx_start();
   for (; ; );
 }

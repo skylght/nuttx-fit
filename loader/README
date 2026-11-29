@@ -1,0 +1,1 @@
+The loader is built with appcc.py and f3app.h from the app host (not included here): python3 pack.py nuttx.bin . then build nuttx.c.

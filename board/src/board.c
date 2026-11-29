@@ -1,11 +1,14 @@
 #include <nuttx/config.h>
 #include <nuttx/board.h>
 #include <syslog.h>
-#include <stdio.h>
+
+void silk_note(const char *s);
 
 #ifdef CONFIG_BOARD_LATE_INITIALIZE
 void board_late_initialize(void)
 {
+  silk_note("4 board");
+  silk_note("SilkOS: NuttX / Fit3");
 }
 #endif
 

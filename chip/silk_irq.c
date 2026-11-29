@@ -50,6 +50,7 @@ void up_irqinitialize(void)
   modifyreg32(NVIC_SYSH8_11_PRIORITY, 0xff000000u, (uint32_t)NVIC_SYSH_SVCALL_PRIORITY << 24);
 
   up_irq_enable();
+  silk_note("2 irq");
 }
 
 void up_timer_initialize(void)
@@ -57,6 +58,7 @@ void up_timer_initialize(void)
   irq_attach(SILK_IRQ_SYSTICK, silk_tick, NULL);
   putreg32(CONFIG_SILK_CPU_CLOCK / (1000000 / CONFIG_USEC_PER_TICK) - 1, NVIC_SYSTICK_RELOAD);
   putreg32(0, NVIC_SYSTICK_CURRENT);
+  silk_note("3 timer");
   putreg32(7, NVIC_SYSTICK_CTRL);
 }
 

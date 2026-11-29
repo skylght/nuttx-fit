@@ -165,3 +165,19 @@ void up_putc(int ch)
       silk_lcd_flush_now();
     }
 }
+
+/* Boot breadcrumb: write a line and push it to the panel right away */
+
+void silk_note(const char *s)
+{
+  uint32_t primask;
+  __asm__ volatile("mrs %0, primask\n cpsid i" : "=r"(primask) :: "memory");
+  while (*s)
+    {
+      silk_lcd_putc(*s++);
+    }
+
+  silk_lcd_flush_now();
+  silk_lcd_putc('\n');
+  __asm__ volatile("msr primask, %0" :: "r"(primask) : "memory");
+}

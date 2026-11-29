@@ -7,5 +7,6 @@
 void silk_lcd_putc(int ch);
 void silk_lcd_tick(void);
 void silk_lcd_flush_now(void);
+void silk_note(const char *s);
 #endif
 #endif
