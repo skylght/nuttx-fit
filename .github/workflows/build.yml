@@ -24,12 +24,12 @@ jobs:
         run: |
           cd nuttx
           set -o pipefail
-          { ./tools/configure.sh -l -a ../apps ../silk/board/configs/nsh && make olddefconfig && make -j$(nproc) V=0; } 2>&1 | tee ../build.log
+          { ./tools/configure.sh -l -a ../apps ../silk/board/configs/nsh && make olddefconfig && make -j$(nproc); } 2>&1 | tee ../build.log
       - name: Publish result to the build-output branch
         if: always()
         run: |
           mkdir out
-          tail -n 400 build.log > out/build.log || true
+          grep -vE "^(CC|AS|CP|CXX):|arm-none-eabi-ar " build.log | tail -n 1500 > out/build.log || true
           cp nuttx/.config out/config.txt || true
           cp nuttx/nuttx.bin out/ || true
           arm-none-eabi-size nuttx/nuttx > out/size.txt || true
