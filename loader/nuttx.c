@@ -7,13 +7,13 @@
 #define IRQ_OFF() __asm__ volatile("cpsid i\n dsb\n isb" ::: "memory")
 #define BARRIER() __asm__ volatile("dsb\n isb" ::: "memory")
 #define READ_SP(v) __asm__ volatile("mov %0, sp" : "=r"(v))
-/* MSPLIM = 0 (ARMv8-M, hand encoded), MSP from the new vector table, CONTROL = 0, masks cleared, jump */
+/* MSPLIM = PSPLIM = 0 (ARMv8-M, hand encoded; the old limits would fault NuttX stacks), MSP from the new vector table, CONTROL = 0, masks cleared, jump */
 #define JUMP(sp, pc) do { register u32 r1 __asm__("r1") = (sp); register u32 r2 __asm__("r2") = (pc); \
-    __asm__ volatile("movs r0, #0\n .inst.w 0xF380880A\n msr msp, r1\n msr control, r0\n isb\n msr basepri, r0\n msr faultmask, r0\n cpsie i\n bx r2" :: "r"(r1), "r"(r2) : "r0", "memory"); } while (0)
+    __asm__ volatile("movs r0, #0\n .inst.w 0xF380880A\n .inst.w 0xF380880B\n msr msp, r1\n msr control, r0\n isb\n msr basepri, r0\n msr faultmask, r0\n cpsie i\n bx r2" :: "r"(r1), "r"(r2) : "r0", "memory"); } while (0)
 #define FOREVER() for (;;) { }
 #endif
 #define DEST 0x3c200000u
-#define SPAN 0x00100000u
+#define SPAN 0x00140000u                                   /* 1 MB of NuttX RAM plus its 256 KB cache spare */
 #define WDT 0x40082000u
 #define STAGE (30u * 16384u)
 #define HOLD_MS 3000u

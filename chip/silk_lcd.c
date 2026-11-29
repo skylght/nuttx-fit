@@ -28,6 +28,10 @@ static uint32_t framebuffer(void)
   if (g_fb == 0)
     {
       g_fb = REG(0x402000f4);
+      if (REG(0x402001bc) & 0x8000)
+        {
+          g_fb -= REG(0x20101b58); /* the flush routine adds it back */
+        }
     }
 
   return g_fb;
@@ -70,11 +74,28 @@ static void render(void)
     }
 }
 
+/* Push the panel pixels out of the data cache by writing 256 KB of PSRAM
+ * just above the NuttX RAM region (the same trick tested on the watch).
+ */
+
+static void evict(void)
+{
+  volatile uint32_t *spare = (volatile uint32_t *)0x3c300000;
+  int i;
+
+  for (i = 0; i < 256 * 1024 / 4; i += 4)
+    {
+      spare[i] = i;
+    }
+
+  __asm__ volatile("dsb\n isb" ::: "memory");
+}
+
 static void start_frame(void)
 {
   g_dirty = 0;
   render();
-  __asm__ volatile("dsb" ::: "memory");
+  evict();
   LCD_FLUSH(framebuffer());
   g_busy = 1;
   g_age = 0;
