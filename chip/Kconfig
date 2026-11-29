@@ -1,3 +1,8 @@
 config SILK_CPU_CLOCK
 	int "CPU clock in Hz (estimate)"
 	default 190000000
+
+config SILK_ARCH
+	bool
+	default y
+	select ARCH_CORTEXM33
