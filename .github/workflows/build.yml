@@ -18,8 +18,7 @@ jobs:
       - name: Tools
         run: |
           sudo apt-get update
-          sudo apt-get install -y gcc-arm-none-eabi libnewlib-arm-none-eabi
-          pipx install kconfiglib
+          sudo apt-get install -y gcc-arm-none-eabi libnewlib-arm-none-eabi kconfig-frontends
       - name: Build
         id: build
         run: |
