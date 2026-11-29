@@ -1,0 +1,9 @@
+#ifndef __SILK_CHIP_H
+#define __SILK_CHIP_H
+#include <nuttx/config.h>
+#include <arch/irq.h>
+#define ARMV8M_PERIPHERAL_INTERRUPTS (NR_IRQS - SILK_IRQ_FIRST)
+void silk_lcd_putc(int ch);
+void silk_lcd_tick(void);
+void silk_lcd_flush_now(void);
+#endif

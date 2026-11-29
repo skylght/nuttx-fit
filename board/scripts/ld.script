@@ -1,0 +1,68 @@
+/* Everything in PSRAM. The loader copies nuttx.bin to ORIGIN and jumps through the vector table. */
+MEMORY
+{
+  ram (rwx) : ORIGIN = 0x3c200000, LENGTH = 1M
+}
+
+OUTPUT_ARCH(arm)
+EXTERN(_vectors)
+ENTRY(_stext)
+
+SECTIONS
+{
+  .text :
+    {
+      _stext = ABSOLUTE(.);
+      KEEP(*(.vectors))
+      *(.text .text.*)
+      *(.fixup)
+      *(.gnu.warning)
+      *(.rodata .rodata.*)
+      *(.gnu.linkonce.t.*)
+      *(.glue_7)
+      *(.glue_7t)
+      *(.got)
+      *(.gcc_except_table)
+      *(.gnu.linkonce.r.*)
+      _etext = ABSOLUTE(.);
+    } > ram
+
+  .init_section : ALIGN(4)
+    {
+      _sinit = ABSOLUTE(.);
+      KEEP(*(SORT_BY_INIT_PRIORITY(.init_array.*)))
+      KEEP(*(.init_array))
+      _einit = ABSOLUTE(.);
+    } > ram
+
+  .ARM.extab : { *(.ARM.extab*) } > ram
+
+  .ARM.exidx : ALIGN(4)
+    {
+      __exidx_start = ABSOLUTE(.);
+      *(.ARM.exidx*)
+      __exidx_end = ABSOLUTE(.);
+    } > ram
+
+  .data : ALIGN(4)
+    {
+      _sdata = ABSOLUTE(.);
+      *(.data .data.*)
+      *(.gnu.linkonce.d.*)
+      CONSTRUCTORS
+      . = ALIGN(4);
+      _edata = ABSOLUTE(.);
+    } > ram
+
+  _eronly = ABSOLUTE(_sdata);
+
+  .bss : ALIGN(8)
+    {
+      _sbss = ABSOLUTE(.);
+      *(.bss .bss.*)
+      *(.gnu.linkonce.b.*)
+      *(COMMON)
+      . = ALIGN(8);
+      _ebss = ABSOLUTE(.);
+    } > ram
+}

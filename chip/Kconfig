@@ -1,0 +1,3 @@
+config SILK_CPU_CLOCK
+	int "CPU clock in Hz (estimate)"
+	default 190000000
