@@ -34,6 +34,10 @@ static int read_part(const char *path, u8 *dst, u32 n) {   /* skips the 64-byte 
     if (A->fread(fd, head, 64) == 64) while (got < n) { int r = A->fread(fd, dst + got, n - got); if (r <= 0) break; got += (u32)r; }
     A->fclose(fd); return got == n;
 }
+static int screen_ok(void) {                               /* the panel buffer NuttX will draw into must be in internal SRAM */
+    u32 a = REG(0x402000F4u); if (REG(0x402001BCu) & 0x8000u) a -= REG(0x20101b58u);
+    return a >= 0x20000000u && a < 0x20200000u - 256u * 402u * 2u && !(a & 3u);
+}
 static int outside(u32 a, u32 n) { return a + n <= DEST || a >= DEST + SPAN; }
 static int firmware_ok(void) {
     return REG(0x2c09d2e0u) == 0x4604b510u && REG(0x2c09d2e4u) == 0xf7ff2000u && REG(0x2c09d2e8u) == 0x200bfefbu && REG(0x2c09d2ecu) == 0xfcd4f220u;
@@ -58,6 +62,7 @@ static void load(void) {
     u32 sp; READ_SP(sp);
     loaded = 1; error = 0;
     if (!firmware_ok()) error = "firmware diferente";
+    else if (!screen_ok()) error = "tela diferente";
     else if (!img || !spare) error = "sem memoria";
     else if (!outside((u32)(__SIZE_TYPE__)img, IMG_SIZE + 4) || !outside((u32)(__SIZE_TYPE__)spare, EVICT) || !outside(sp - 4096, 8192)
              || !outside((u32)(__SIZE_TYPE__)&loaded - 0x10000, 0x20000)) error = "memoria ocupada";
