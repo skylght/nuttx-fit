@@ -18,21 +18,34 @@ jobs:
       - name: Tools
         run: |
           sudo apt-get update
-          sudo apt-get install -y gcc-arm-none-eabi libnewlib-arm-none-eabi kconfig-frontends
+          sudo apt-get install -y gcc-arm-none-eabi libnewlib-arm-none-eabi kconfig-frontends qemu-system-arm
       - name: Build
         id: build
         run: |
           cd nuttx
           set -o pipefail
           { ./tools/configure.sh -l -a ../apps ../silk/board/configs/nsh && make olddefconfig && make -j$(nproc); } 2>&1 | tee ../build.log
+      - name: Boot test in QEMU (same sources, RAM moved, panel stubbed)
+        if: success()
+        run: |
+          cp nuttx/nuttx.bin nuttx.bin.fit3
+          cp nuttx/nuttx nuttx.elf.fit3
+          cp nuttx/.config config.fit3
+          sed -i 's/0x3c200000/0x10000000/' silk/board/scripts/ld.script silk/board/configs/nsh/defconfig
+          echo CONFIG_SILK_QEMU=y >> silk/board/configs/nsh/defconfig
+          cd nuttx
+          make distclean > /dev/null
+          { ./tools/configure.sh -l -a ../apps ../silk/board/configs/nsh && make olddefconfig && make -j$(nproc); } > ../qemu-build.log 2>&1
+          timeout 15 qemu-system-arm -M mps2-an505 -nographic -monitor none -serial none -semihosting-config enable=on,target=native -d guest_errors -kernel nuttx > ../qemu.log 2>&1 || true
+          head -c 6000 ../qemu.log
       - name: Publish result to the build-output branch
         if: always()
         run: |
           mkdir out
           grep -vE "^(CC|AS|CP|CXX):|arm-none-eabi-ar " build.log | tail -n 1500 > out/build.log || true
-          cp nuttx/.config out/config.txt || true
-          cp nuttx/nuttx.bin out/ || true
-          arm-none-eabi-size nuttx/nuttx > out/size.txt || true
+          if [ -f nuttx.bin.fit3 ]; then cp nuttx.bin.fit3 out/nuttx.bin; cp config.fit3 out/config.txt; arm-none-eabi-size nuttx.elf.fit3 > out/size.txt; fi
+          head -c 20000 qemu.log > out/qemu.log || true
+          tail -n 60 qemu-build.log > out/qemu-build.log || true
           echo "${{ github.sha }} ${{ steps.build.outcome }}" > out/status.txt
           cd out
           git init -q -b build-output

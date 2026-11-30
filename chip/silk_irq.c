@@ -1,6 +1,6 @@
 /* NVIC and SysTick. The watchdog armed by the loader is never fed: the watch always reboots into the stock system. */
 #include <nuttx/config.h>
-#include <assert.h>
+#include <stdio.h>
 #include <nuttx/irq.h>
 #include <nuttx/arch.h>
 #include <nuttx/sched.h>
@@ -10,17 +10,62 @@
 
 #define PRIO32 (NVIC_SYSH_PRIORITY_DEFAULT * 0x01010101u)
 
+static uint32_t g_crash[4];
+
+static void silk_crash(void)
+{
+  char line[24];
+
+  __asm__ volatile("cpsid i");
+  snprintf(line, sizeof(line), "ERRO %lu", (unsigned long)g_crash[0]);
+  silk_note(line);
+  snprintf(line, sizeof(line), "pc %08lx", (unsigned long)g_crash[1]);
+  silk_note(line);
+  snprintf(line, sizeof(line), "lr %08lx", (unsigned long)g_crash[2]);
+  silk_note(line);
+  snprintf(line, sizeof(line), "cfsr %08lx", (unsigned long)g_crash[3]);
+  silk_note(line);
+  for (; ; );
+}
+
+/* Return from the fault into silk_crash(), so that the panel is driven from
+ * the interrupted mode instead of from inside the fault handler.
+ */
+
 static int silk_fault(int irq, void *context, void *arg)
 {
-  up_irq_save();
-  PANIC();
+  uint32_t *regs = (uint32_t *)context;
+
+  g_crash[0] = irq;
+  g_crash[1] = regs[REG_PC];
+  g_crash[2] = regs[REG_LR];
+  g_crash[3] = getreg32(NVIC_CFAULTS);
+  putreg32(g_crash[3], NVIC_CFAULTS);
+  regs[REG_PC]   = (uint32_t)silk_crash & ~1;
+  regs[REG_XPSR] = 0x01000000;
   return 0;
+}
+
+/* An SVC issued with interrupts masked arrives as a hard fault: leave that
+ * one to the common code.
+ */
+
+static int silk_hardfault(int irq, void *context, void *arg)
+{
+  uint32_t *regs = (uint32_t *)context;
+  uint16_t *pc = (uint16_t *)regs[REG_PC];
+
+  if ((pc[-1] & 0xff00) == 0xdf00)
+    {
+      return arm_hardfault(irq, context, arg);
+    }
+
+  return silk_fault(irq, context, arg);
 }
 
 static int silk_tick(int irq, void *context, void *arg)
 {
   nxsched_process_timer();
-  silk_lcd_tick();
   return 0;
 }
 
@@ -39,7 +84,7 @@ void up_irqinitialize(void)
   putreg32(PRIO32, NVIC_SYSH12_15_PRIORITY);
 
   irq_attach(SILK_IRQ_SVCALL, arm_svcall, NULL);
-  irq_attach(SILK_IRQ_HARDFAULT, arm_hardfault, NULL);
+  irq_attach(SILK_IRQ_HARDFAULT, silk_hardfault, NULL);
   irq_attach(SILK_IRQ_NMI, silk_fault, NULL);
   irq_attach(SILK_IRQ_MEMFAULT, silk_fault, NULL);
   irq_attach(SILK_IRQ_BUSFAULT, silk_fault, NULL);

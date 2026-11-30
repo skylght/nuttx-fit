@@ -6,3 +6,7 @@ config SILK_ARCH
 	bool
 	default y
 	select ARCH_CORTEXM33
+
+config SILK_QEMU
+	bool "Boot test build for QEMU (no panel, console by semihosting)"
+	default n
