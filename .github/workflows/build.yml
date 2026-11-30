@@ -32,10 +32,9 @@ jobs:
           cp nuttx/nuttx nuttx.elf.fit3
           cp nuttx/.config config.fit3
           sed -i 's/0x3c200000/0x10000000/' silk/board/scripts/ld.script silk/board/configs/nsh/defconfig
-          printf '\nCONFIG_SILK_QEMU=y\n' >> silk/board/configs/nsh/defconfig
           cd nuttx
           make distclean > /dev/null
-          { ./tools/configure.sh -l -a ../apps ../silk/board/configs/nsh && make olddefconfig && make -j$(nproc); } > ../qemu-build.log 2>&1
+          { ./tools/configure.sh -l -a ../apps ../silk/board/configs/nsh && make olddefconfig && kconfig-tweak --enable SILK_QEMU && make olddefconfig && make -j$(nproc); } > ../qemu-build.log 2>&1
           timeout 15 qemu-system-arm -M mps2-an505 -nographic -monitor none -serial none -semihosting-config enable=on,target=native -d guest_errors -kernel nuttx > ../qemu.log 2>&1 || true
           grep SILK_QEMU .config; head -c 6000 ../qemu.log
       - name: Publish result to the build-output branch
