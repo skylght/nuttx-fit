@@ -1,0 +1,17 @@
+CONFIG_SILK_CPU_CLOCK=190000000
+CONFIG_SILK_ARCH=y
+CONFIG_SILK_QEMU=y
+Invalid read at addr 0x10000000, size 4, region '(null)', reason: rejected
+Invalid read at addr 0x10000004, size 4, region '(null)', reason: rejected
+1 start
+2 irq
+3 timer
+4 board
+SilkOS: NuttX / Fit3
+[lcd] ticks 0
+
+NuttShell (NSH)
+[2Knsh> [?25l[K[?25h[lcd] ticks 20
+[lcd] ticks 72
+[lcd] ticks 124
+qemu-system-arm: terminating on signal 15 from pid 31543 (timeout)

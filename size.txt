@@ -1,0 +1,2 @@
+   text	   data	    bss	    dec	    hex	filename
+  74776	    844	  10112	  85732	  14ee4	nuttx.elf.fit3
